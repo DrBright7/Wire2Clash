@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XekbqMxZ99hwql/QCzW96LVxovtHj5w7Z65hScDzvr4='; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wire2Clash</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(140deg,#eaf7f4,#f5f8fa 55%);min-height:100vh;color:#112c38;font:15px/1.6 system-ui,sans-serif;--green:#006f60;--edge:#d9e4e5;--muted:#546d77}
+main,header,footer{width:min(1100px,92%);margin:auto}
+header,footer,.row,.actions,.bar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{height:84px;border-bottom:1px solid var(--edge)}strong{font-size:22px;letter-spacing:-1px}small{font:12px monospace;color:var(--muted)}
+.brand,.local,button{display:inline-flex;align-items:center;gap:9px}
+.local{color:var(--green);font-size:13px;font-weight:600}
+h1{font-size:clamp(26px,4vw,40px);letter-spacing:-1.4px;margin:30px 0 6px;line-height:1.35}
+p{margin:0;color:var(--muted)}.workspace{margin:24px 0;display:grid;grid-template-columns:1fr 1fr;gap:22px}
+section{min-width:0;background:white;border-radius:20px;border:1px solid var(--edge);padding:26px;box-shadow:0 8px 22px #18344706}
+button,textarea{font:inherit;color:inherit}button{background:none;border:0;cursor:pointer;justify-content:center;padding:8px;color:var(--green);font-weight:600;font-size:14px;border-radius:9px}
+button:hover{background:#00837410}button:disabled{opacity:.44;cursor:default}button:focus-visible,textarea:focus-visible{outline:3px solid #1ebfae}
+h2{font-size:17px;margin:0}h2 b{font:13px monospace;color:var(--green);margin-right:10px}
+#drop,textarea{width:100%;border:1.6px dashed #8bbcb5;background:#f4fbf9;border-radius:14px;flex-direction:column;height:172px;margin:15px 0 20px;gap:5px;font-size:16px}
+#drop:hover,#drop.drag{background:#dbf6f0}
+#drop span:last-child{color:var(--muted);font-size:13px;font-weight:400}
+textarea{padding:12px;resize:vertical;font:14px/1.65 monospace}
+#choices{display:flex;gap:4px;background:#eef3f3;padding:5px;border-radius:12px;margin:14px 0 10px}
+#choices button{flex:1;color:var(--muted);padding:9px 0}
+#choices [aria-pressed=true]{background:white;color:var(--green);box-shadow:0 2px 5px #17344716}
+#hint,#status,#note{font-size:13px}#status{margin-top:18px;padding:12px 14px;border-radius:10px;background:#f2f6f6;white-space:pre-line}
+#status.good{background:#e3f7f0;color:#00604c}#status.bad{background:#fff2ed;color:#9b351b}
+.out{background:#092936;color:#e6f1f4;border:0;display:flex;flex-direction:column}
+.out button{color:#a3ede1}.out button:hover{background:#ffffff12}
+.bar{border-bottom:1px solid #ffffff21;padding-bottom:12px}
+.bar h2{font:15px monospace}.bar i{color:#57d7be;font-style:normal}
+pre{font:13px/1.8 ui-monospace,monospace;overflow:auto;max-height:345px;margin:16px 0;flex:auto;min-height:236px;tab-size:2}
+pre span{color:#6fdcc7}pre em{display:inline-block;width:30px;color:#75919f;font-style:normal;user-select:none}
+pre.idle{color:#91adb9}
+.actions button{border:1px solid #ffffff45;padding:12px 15px;flex:1;min-height:48px}
+.actions #save{background:#72e5ca;color:#0a3339;border:0;flex:1.65}
+#note{color:#b3c9d4;margin:12px 0 0}
+footer{font-size:13px;color:var(--muted);padding:0 0 28px}
+[hidden]{display:none!important}
+@media(max-width:820px){.workspace{grid-template-columns:1fr;gap:16px;margin:20px 0}section{padding:18px}header{height:66px}h1{margin:23px 0 8px}footer{display:block}header small{display:none}pre{max-height:330px;font-size:12px}.local{font-size:12px}.actions button{padding:10px 5px}strong{font-size:20px}#drop{height:145px}}
+#status.warn{background:#fff4d8;color:#79420d}
+details{margin:12px 0 0;font-size:13px}summary{cursor:pointer;font-weight:600;color:var(--green)}
+#report{margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere;min-height:0;max-height:210px;padding:12px;background:#f3f7f8;border-radius:10px}
+#feedback{color:var(--muted)}
+dialog{width:min(92vw,410px);padding:24px;border:none;border-radius:18px;color:#112c38;box-shadow:0 14px 54px #071c3055}
+dialog::backdrop{background:#091d2db3}
+dialog p{margin:12px 0 20px;line-height:1.75}
+dialog .row{flex-wrap:wrap}
+dialog button{flex:1;min-height:44px;min-width:96px}
+#keepMasked{background:#006f60;color:white}
+#confirmReveal{border:1px solid #b8ceca}
+#lang{border:1px solid #b9d6d3;padding:7px 12px;background:#fff}
+#drop{background-image:radial-gradient(#73b8ae34 .8px,transparent .8px);background-size:13px 13px}
+#choices button{min-height:42px}
+@media(max-width:520px){.local>span,.local>svg{display:none}.bar h2{font-size:13px}.bar{gap:2px}.bar button{padding-inline:4px}footer{display:flex}#clear{font-size:13px}#choices button{font-size:13px}}
+#area{display:block;font-size:13px}
+#matches{max-height:208px;overflow:auto;border-radius:9px;background:#f1f8f6;margin-bottom:8px}
+#matches button{display:flex;justify-content:space-between;min-height:44px;width:100%;text-align:left;padding:8px 12px;border-radius:0;border-bottom:1px solid var(--edge)}
+#matches button:focus-visible{outline-offset:-3px}
+#matchCount{color:var(--muted)}
+#lookup:focus-visible,select:focus-visible{outline:2px solid var(--green)}
+#lookup,select{display:block;width:100%;min-width:0;background:white;color:inherit;font:inherit;font-size:16px;padding:9px;border:1px solid #8bbcb5;border-radius:9px;margin:5px 0 10px}
+#choices [data-mode=split]{flex:1.5}
+#drop svg path,#drop[data-state=idle] circle{display:none}
+#drop[data-state=idle] .idle,#drop[data-state=ready] .ready,#drop[data-state=review] .review,#drop[data-state=bad] .bad,#drop[data-state=pending] .pending{display:block}
+#drop:not([data-state=idle]){background:#e4f8f0;border:2px solid #45a690;color:#006858}
+#drop[data-state=review]{background:#fff6df;border-color:#d7a442;color:#92570b}
+#drop[data-state=bad]{background:#fff1ef;border-color:#df897c;color:#ad392d}
+#drop[data-state=pending]{background:#edf4fc;border-color:#89abcf;color:#305c89}
+#drop.drag{outline:3px solid #65bcb2;outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){
+#drop:not([data-state=idle]) svg{animation:arrive .22s ease-out}
+@keyframes arrive{from{opacity:0;transform:scale(.75)}}
+}
+</style>
+<header><div class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><rect width="48" height="48" rx="13" fill="#092936"/><path d="M7 17 15 33 23 17 31 33 41 13" stroke="#4aebc8" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="41" cy="13" r="2.4" fill="#fff9e7"/></svg><strong>Wire<span style="color:#008878">2</span>Clash</strong><small>v0.6.4</small></div>
+<div class="local"><svg width="17" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="8" width="14" height="10" rx="2"/><path d="M6 8V6a4 4 0 0 1 8 0v2m-4 4v3"/></svg><span data-en="On device">本机处理</span><button id="lang"></button></div></header>
+<main>
+<h1>WireGuard <span style="color:#079783">→</span> Clash</h1>
+<p data-en="Offline conversion for single-peer full tunnels.">离线转换单节点全隧道配置。</p>
+<div class="workspace"><section>
+<div class="row"><h2><b>01</b><span data-en="Import">导入配置</span></h2><button id="switcher"></button></div>
+<input type="file" id="file" hidden>
+<button id="drop" data-state="idle"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 33h22a4 4 0 0 0 4-4v-6M5 23v6q0 4 4 4M20 25V6m-8 8 8-8 8 8" class="idle"/>
+<circle cx="20" cy="20" r="19" fill="currentColor" stroke="none"/>
+<g stroke="white" stroke-width="3"><path class="ready" d="M11 20l6 6 12-13"/><path class="review" d="M20 11v11m-.25 6h.5"/><path class="bad" d="M13 13l14 14m0-14L13 27"/><path class="pending" d="M20 10v11l7 4"/></g>
+</svg><span id="label" aria-live="polite"></span><span id="dropHint">也可拖放到这里 · 最大 64 KiB</span></button>
+<textarea id="paste" hidden autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="WireGuard"></textarea>
+<div class="row"><h2><b>02</b><span data-en="Output">输出模式</span></h2><button id="example" data-en="Try demo">试用示例</button></div>
+<div id="choices"><button data-mode="test" aria-pressed="true" data-en="Via node">全部走节点</button><button data-mode="split" aria-pressed="false" data-en="Split by region">按地区分流</button><button data-mode="node" aria-pressed="false" data-en="Snippet">节点片段</button></div>
+<div id="area" hidden>
+<label id="regionTitle" for="region" data-en="Direct country or region">直连国家或地区</label>
+<input id="lookup" type="search" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" aria-controls="matches">
+<div id="matchCount" role="status"></div><div id="matches" hidden></div>
+<select id="region"></select></div>
+<p id="hint"></p>
+<p id="status" role="status"></p>
+<details id="diag" hidden><summary data-en="Redacted report">脱敏诊断报告</summary>
+<pre id="report" tabindex="0"></pre><button id="reportCopy" data-en="Copy report">复制报告</button>
+<span id="feedback" role="status"></span></details>
+</section>
+<section class="out"><div class="bar"><h2><i>▤</i> <span id="filename"></span></h2><button id="reveal" disabled></button></div>
+<pre class="idle" id="preview" tabindex="0" aria-label="YAML"></pre>
+<div class="actions"><button id="copy" disabled data-en="Copy YAML">复制全文</button><button id="save" disabled data-en="↓ Download">↓ 下载 YAML</button></div>
+<p id="note" role="status"></p><div id="clipNotice" role="status" style="color:#ffdb93;font-size:13px"></div></section></div>
+</main><footer><span>Wire2Clash · MIT License · v0.6.4</span><button id="clear" data-en="Clear profile ↺">清空本次配置 ↺</button></footer>
+<dialog id="privacy" aria-labelledby="privacyTitle" aria-describedby="privacyText">
+<h2 id="privacyTitle" data-en="Reveal the full profile?">显示完整配置？</h2>
+<p id="privacyText" data-en="Keys and addresses will be visible. Check that your screen is private.">预览默认隐藏私钥、预共享密钥和服务器地址。请确认屏幕只有你能看到。</p>
+<div class="row"><button id="keepMasked" autofocus data-en="Keep hidden">保持隐藏</button><button id="confirmReveal" data-en="Reveal">显示原文</button></div>
+</dialog>
+<script>const DEMO="# DEMO ONLY. Public dummy values, no real server.\n[Interface]\nPrivateKey = REREREREREREREREREREREREREREREREREREREREREQ=\nAddress = 10.77.0.2/32\nMTU = 1380\n\n[Peer]\nPublicKey = UFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFA=\nPresharedKey = U1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1M=\nAllowedIPs = 0.0.0.0/0\nEndpoint = 192.0.2.8:51820\nPersistentKeepalive = 25\n";
+const VERSION='0.6.4'
+const regions='ADAEAFAGAIALAMAOAQARASATAUAWAXAZBABBBDBEBFBGBHBIBJBLBMBNBOBQBRBSBTBVBWBYBZCACCCDCFCGCHCICKCLCMCNCOCRCUCVCWCXCYCZDEDJDKDMDODZECEEEGEHERESETFIFJFKFMFOFRGAGBGDGEGFGGGHGIGLGMGNGPGQGRGSGTGUGWGYHKHMHNHRHTHUIDIEILIMINIOIQIRISITJEJMJOJPKEKGKHKIKMKNKPKRKWKYKZLALBLCLILKLRLSLTLULVLYMAMCMDMEMFMGMHMKMLMMMNMOMPMQMRMSMTMUMVMWMXMYMZNANCNENFNGNINLNONPNRNUNZOMPAPEPFPGPHPKPLPMPNPRPSPTPWPYQARERORSRURWSASBSCSDSESGSHSISJSKSLSMSNSOSRSSSTSVSXSYSZTCTDTFTGTHTJTKTLTMTNTOTRTTTVTWTZUAUGUMUSUYUZVAVCVEVGVIVNVUWFWSYEYTZAZMZW'.match(/../g)
+class ConfigError extends Error {
+constructor(message,code,field,line) {
+super(message)
+this.issue={code,field,line,message}
+}
+}
+function reportFor(mode) {
+return {version:VERSION,mode:['test','node','cn','split'].includes(mode)?mode:null,
+success:false, demo:false, connectivity_tested:false,errors:[],warnings:[],info:[]}
+}
+const awaitingRegion=Symbol('awaitingRegion')
+function inspect(raw,mode='test',region) {
+const report=reportFor(mode)
+try {
+const {yaml,meta}=convert(raw,mode,report,region)
+Object.assign(report,{success:yaml!==null,...meta})
+return {report,yaml}
+} catch(e) {
+if(!(e instanceof ConfigError)) throw e
+report.errors.push(e.issue)
+return {report,yaml:null}
+}
+}
+function convert(raw, mode='test',report=reportFor(mode),region) {
+const location=new Map()
+const lineOf=field=>location.get(field.toLowerCase())??null
+const fail=(message,field='Config',code='E100',line=lineOf(field))=>{
+throw new ConfigError(message,code,field,line)
+}
+const add=(code,field,message,line=lineOf(field))=>{
+const group=code.startsWith('W')?'warnings':'info'
+report[group].push({code,field,line,message})
+}
+if (!['test','node','cn','split'].includes(mode)) fail('未知导出模式')
+if(mode==='cn')region='CN'
+if(mode==='split' && region===awaitingRegion) report.pending='region'
+else if(mode==='split' || mode==='cn'){
+if(!regions.includes(region))fail('请选择直连国家或地区。','Region','E114')
+report.region=region
+}
+if (raw.length > 65536 || /[^\x00-\x7f]/.test(raw) && new TextEncoder().encode(raw).length>65536) fail('配置超过 64 KiB')
+const fields = {
+interface: ['address','privatekey','dns','mtu','listenport','saveconfig','table','fwmark'],
+peer: ['publickey','presharedkey','endpoint','allowedips','persistentkeepalive']
+}
+let section
+const data = new Map(), seen = new Set(), listLines = new Map()
+for (let [i,row] of raw.split(/\r\n?|\n/).entries()) {
+const s = row.split('#')[0].trim()
+if (!s) continue
+const problem = msg => fail(msg,'Config','E101',i+1)
+if (/^\[(interface|peer)\]$/i.test(s)) {
+section=s.slice(1,-1).toLowerCase()
+if (seen.has(section)) problem('仅支持一个 Interface 和一个 Peer')
+seen.add(section)
+continue
+}
+const m=s.match(/^([A-Za-z]+)\s*=\s*(.+)$/)
+if (!section || !m) problem('请检查节名和等号')
+const key=m[1].toLowerCase(), val=m[2].trim()
+if (['preup','postup','predown','postdown'].includes(key))
+fail('包含系统脚本。工具不会执行脚本，请使用独立的客户端配置。','Script','E109',i+1)
+if (!fields[section].includes(key)) {
+if(fields.interface.includes(key)||fields.peer.includes(key)) problem('字段所在段有误，请核对 Interface 和 Peer。')
+fail('不支持此指令。请核对行号和客户端导出格式，勿删除未知的路由限制。','Config','E110',i+1)
+}
+if (!location.has(key)) location.set(key,i+1)
+if (['address','dns','allowedips'].includes(key)) {
+if(!listLines.has(key))listLines.set(key,[])
+for(const item of val.split(','))listLines.get(key).push({item:item.trim(),line:i+1})
+}
+if (data.has(key)) {
+if (!listLines.has(key)) problem('字段重复')
+} else data.set(key,val)
+}
+function get(k) {
+const v=data.get(k.toLowerCase())
+if (!v) fail('缺少 '+k+'，请核对原始客户端配置。',k,'E102')
+return v
+}
+function number(v,min,max,k) {
+if (!/^(0|[1-9]\d*)$/.test(v) || +v<min || +v>max) fail(k+' 应为 '+min+'–'+max+' 的整数',k==='CIDR'?'Address':k.split(' ')[0],'E103')
+return +v
+}
+function key(k) {
+const v=get(k)
+if (!/^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$/.test(v) || /^A{43}=$/.test(v))
+fail(k+' 应为 32 字节的非零 Base64 密钥，请从原文件重新复制。',k,'E104')
+return v
+}
+const ipv4=s=>s.split('.').length===4 && s.split('.').every(t=>/^(0|[1-9]\d{0,2})$/.test(t)&&+t<=255)
+function ipv6(s) {
+if(!s.includes(':') || !/^[0-9a-f:]+$/i.test(s)) return false
+try {new URL('http://['+s+']/'); return true} catch {return false}
+}
+function invalidUnicast(host) {
+if(ipv4(host)){
+const first=Number(host.split('.')[0])
+return host==='0.0.0.0'||host==='255.255.255.255'||(first>=224&&first<=239)
+}
+if(!ipv6(host)) return false
+const canonical=new URL('http://['+host+']/').hostname
+return canonical==='[::]' || /^\[::ffff:[a-f0-9]+:[a-f0-9]+\]$/.test(canonical) || /^\[ff[0-9a-f]{2}:/.test(canonical)
+}
+function* list(k){
+get(k)
+const field=k.toLowerCase(),first=location.get(field)
+try{
+for(const {item,line} of listLines.get(field)){
+location.set(field,line)
+yield item
+}
+} finally {location.set(field,first)}
+}
+const p={name:'WireGuard-01',type:'wireguard'}
+for (const item of list('Address')) {
+const [host,prefix,...extra]=item.split('/')
+const family=ipv4(host)?'ip':ipv6(host)?'ipv6':null
+if(!family||extra.length||invalidUnicast(host)) fail('Address 需要有效的单播隧道地址，请核对客户端配置。','Address','E105')
+if(prefix!==undefined) number(prefix,0,family==='ip'?32:128,'CIDR')
+if(p[family]) fail('同一地址族仅支持一个隧道地址','Address','E105')
+p[family]=host
+}
+if(!p.ip) fail('当前模板需要 IPv4 隧道地址','Address','E105')
+const ep=get('Endpoint').match(/^(?:\[([a-fA-F0-9:]+)\]|([^:\s]+)):(\d+)$/)
+if(!ep) fail('Endpoint 需要主机和端口，IPv6 请用方括号','Endpoint','E106')
+const host=ep[1]||ep[2]
+const domain=host.length<=253 && /[a-z]/i.test(host.split('.').at(-1)) &&
+host.split('.').every(x=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(x))
+if(ep[1]?!ipv6(host):!ipv4(host)&&!domain) fail('Endpoint 主机格式错误','Endpoint','E106')
+if(invalidUnicast(host)) fail('Endpoint 无法指定单台服务器，请核对对端地址。','Endpoint','E106')
+p.server=host
+p.port=number(ep[3],1,65535,'Endpoint 端口')
+p['private-key']=key('PrivateKey')
+p['public-key']=key('PublicKey')
+if(data.has('presharedkey')) p['pre-shared-key']=key('PresharedKey')
+const sampleKeys=['REREREREREREREREREREREREREREREREREREREREREQ=', 'UFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFA=', 'U1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1M=']
+report.demo=host==='192.0.2.8' && p.port===51820 &&
+p['private-key']===sampleKeys[0] && p['public-key']===sampleKeys[1] &&
+p['pre-shared-key']===sampleKeys[2]
+const same6=p.ipv6 && ep[1] &&
+new URL('http://['+p.ipv6+']/').hostname===new URL('http://['+host+']/').hostname
+if(host===p.ip || same6) {
+add('W101','Address','隧道地址与服务器地址相同，可能无法连接。请核对 Interface 下的 Address。')
+} else {
+const [a,b]=p.ip.split('.').map(Number)
+const local=a===10 || a===172&&b>=16&&b<=31 || a===192&&b===168 || a===100&&b>=64&&b<=127
+if(!local) add('W102','Address','隧道 IPv4 不在常见私网或共享网段。公网地址也可能有效，请核对原始 Address。')
+}
+const keys=['PrivateKey','PublicKey','PresharedKey'].filter(k=>data.has(k.toLowerCase()))
+for(let i=1;i<keys.length;i++){
+const other=keys.slice(0,i).find(k=>get(k)===get(keys[i]))
+if(other) add('W103',keys[i],keys[i]+' 与 '+other+' 重复，可能复制错了。请逐项核对后再使用。')
+}
+if(data.has('persistentkeepalive')) {
+const v=get('PersistentKeepalive')
+p['persistent-keepalive']=/^off$/i.test(v)?0:number(v,0,65535,'PersistentKeepalive')
+}
+if(data.has('mtu')) p.mtu=number(get('MTU'),1280,65495,'MTU')
+if(data.has('listenport')){
+const fixed=number(get('ListenPort'),0,65535,'ListenPort')
+if(fixed) add('W105','ListenPort','无法保留本地固定监听端口。若依赖固定端口，请勿使用此转换结果。')
+else add('I104','ListenPort','本地端口由内核分配，不改变对端端口。')
+}
+if(data.has('saveconfig')){
+if(!/^(true|false)$/i.test(get('SaveConfig')))fail('SaveConfig 仅支持 true 或 false。','SaveConfig','E111')
+add('I105','SaveConfig','文件回写选项不适用于节点，原配置不会被改写。')
+}
+if(data.has('table')){
+if(get('Table')!=='auto') fail('无法复现禁用或自定义路由表的行为，已停止转换。','Table','E112')
+add('I106','Table','Table = auto 不写入节点。流量由客户端规则决定。')
+}
+if(data.has('fwmark')){
+if(!/^(off|0|0x0+)$/i.test(get('FwMark')))fail('无法保留自定义防火墙标记，已停止转换。','FwMark','E113')
+add('I107','FwMark','未启用防火墙标记，无需写入节点。')
+}
+p.udp=true
+const ranges={32:[],128:[]}
+let firstV6Route
+const routeError=()=>fail('AllowedIPs 需要有效、边界对齐的网络前缀。','AllowedIPs','E107')
+for(const item of list('AllowedIPs')){
+const [addr,bits,...extra]=item.split('/')
+const width=ipv4(addr)?32:ipv6(addr)?128:0
+if(!width||extra.length||!/^(0|[1-9]\d{0,2})$/.test(bits)||+bits>width)routeError()
+let start
+if(width===32) start=addr.split('.').reduce((n,x)=>n*256n+BigInt(x),0n)
+else {
+const parts=new URL('http://['+addr+']/').hostname.slice(1,-1).split('::')
+const words=x=>x?x.split(':'):[]
+const left=words(parts[0]),right=words(parts[1])
+const groups=[...left,...Array(8-left.length-right.length).fill('0'),...right]
+start=groups.reduce((n,x)=>n*65536n+BigInt('0x'+x),0n)
+}
+const size=1n<<BigInt(width-Number(bits))
+if(start%size)routeError()
+if(width===128)firstV6Route??=lineOf('AllowedIPs')
+ranges[width].push([start,start+size])
+}
+function covers(width){
+let end=0n
+for(const [lo,hi] of ranges[width].sort(([a],[b])=>a<b?-1:a>b?1:0)){
+if(lo>end)return false
+if(hi>end)end=hi
+}
+return end===(1n<<BigInt(width))
+}
+const has6=ranges[128].length>0
+if(!covers(32)||((has6||p.ipv6)&&!covers(128)))
+fail('AllowedIPs 未完整覆盖所需地址族。为保留路由限制，已停止转换。','AllowedIPs','E107')
+if(!p.ipv6&&has6)add('W104','AllowedIPs','缺少 IPv6 隧道地址，仅生成 IPv4 节点。',firstV6Route)
+if(data.has('dns')) {
+const dns=[]
+for(const x of list('DNS')){
+if((!ipv4(x)&&!(p.ipv6&&ipv6(x)))||invalidUnicast(x)) fail('DNS 仅支持隧道可用地址族的 IP，暂不支持搜索域','DNS','E108')
+dns.push(x)
+}
+p['remote-dns-resolve']=true
+p.dns=dns
+add('I101','DNS','DNS 仅用于节点远端解析，不替换系统 DNS。')
+}
+if(report.region) add('I102','Mode','需要 GeoIP 数据。'+region+' 目标 IP 直连，其余走节点。')
+if(mode==='node') add('I103','Mode','仅含 proxies。合并时请沿用相同地址族和路由范围。')
+if(!report.demo){
+const reused=['PrivateKey','PresharedKey'].filter(k=>sampleKeys.includes(data.get(k.toLowerCase())))
+for(const k of reused)add('W106',k,k+' 使用了公开示例值。请勿用于真实连接，请核对原配置。')
+}
+if(report.demo)add('I108','Config','项目虚构示例，仅供导入测试，无法建立真实连接。')
+if(report.pending)return {yaml:null}
+const lines=Object.entries(p).map(([k,v],i)=>
+(i?'    ':'  - ')+k+': '+JSON.stringify(v))
+const yaml=['proxies:',...lines]
+if(mode!=='node') {
+yaml.push('mode: rule','ipv6: '+!!p.ipv6,'rules:')
+if(report.region) yaml.push('  - "GEOIP,'+region+',DIRECT"')
+yaml.push('  - "MATCH,'+p.name+'"')
+}
+return {yaml:yaml.join('\n')+'\n',warnings:report.warnings.map(x=>x.message),
+meta:{family:p.ipv6?'dual':'ipv4',psk:data.has('presharedkey'),key_format_checked:true}}
+}
+if(typeof module!=='undefined') module.exports=Object.assign(convert,{inspect,reportFor,VERSION})
+function translate(issue,area){
+const {field,code}=issue
+const dict={
+E100:'Unsupported mode or input over 64 KiB.',
+E101:'Check section names, field placement, syntax and duplicates. Use one peer.',
+E102:'Missing '+field+'. Check the client profile.',
+E103:field==='MTU'?'Use an MTU from 1280 to 65495.':'Check the integer range for '+field+'.',
+E104:field+' must be a nonzero 32-byte Base64 key.',
+E105:'Use one IPv4 and at most one IPv6 tunnel address.',
+E106:'Check the host and port. Bracket IPv6 endpoints.',
+E107:'Use aligned CIDRs covering each required family in full.',
+E108:'Use DNS IPs from supported address families.',
+E109:'Scripts cannot be imported or run.',
+E110:'Unknown directive. Check the indicated line and export format. Do not remove unknown routing restrictions.',
+E111:'SaveConfig must be true or false.',
+E112:'Only automatic routing tables are supported.',
+E113:'Custom firewall marks cannot be preserved.',
+W101:'Tunnel and endpoint addresses match. Check Address.',
+W102:'Unusual IPv4 tunnel address. Verify Address.',
+W103:field+' duplicates another key. Check each key.',
+W104:'No IPv6 tunnel address. Exporting IPv4 only.',
+W106:field+' uses a published sample value. Do not use it for real connections. Check your profile.',
+W105:'Fixed local port omitted. Stop if you depend on it.',
+I101:'DNS applies to the node only.',
+E114:'Choose a direct region.',
+I102:area+' IPs go direct. GeoIP data required.',
+I103:'Node only. Preserve routing when merging.',
+I104:'Local port selected by the core.',
+I105:'No config file writeback.',
+I106:'Client rules handle routing.',
+I108:'Bundled demo credentials. For import tests only. Cannot connect.',
+I107:'Firewall mark disabled.'
+}
+return {...issue,message:dict[code]||'Check the source profile.'}
+}
+if(typeof module!=='undefined')module.exports=translate
+const $=id=>document.getElementById(id)
+let mode='test', raw='', yaml='', demo=false, visible=false, revision=0
+const langs=navigator.languages?.length?navigator.languages:[navigator.language]
+let en=!/^zh/i.test(langs.find(x=>/^(zh|en)(-|$)/i.test(x))),readError='',retained=false
+const t=(zh,english)=>en?english:zh
+const prompts={
+many:['一次只能读取一个配置文件，请单独选择。','Choose one profile at a time.'],
+size:['请选择一个不超过 64 KiB 的文件','Choose one file up to 64 KiB.'],
+empty:['文件内容为空','The file is empty.'],
+format:['读取失败，请选择 UTF-8 文本配置','Choose a readable UTF-8 file.']
+}
+const region=$('region')
+region.onchange=()=>render(readError)
+const pinyin=new Map('ADandaoer AEalabolianheqiuzhangguo AFafuhan AGantiguahebabuda AIanguila ALaerbaniya AMyameiniya AOangela AQnanjizhou ARagenting ASmeishusamoya ATaodeli AUaodaliya AWaluba AXaolanqundao AZasaibaijiang BAbosiniyaheheisaigeweina BBbabaduosi BDmengjialaguo BEbilishi BFbujinafasuo BGbaojialiya BHbalin BIbulongdi BJbeining BLshengbataileimi BMbaimuda BNwenlai BOboliweiya BQheshujialeibiqu BRbaxi BSbahama BTbudan BVbuweidao BWbociwana BYbaieluosi BZbolizi CAjianada CCkekesijilinqundao CDgangguojin CFzhongfeigongheguo CGgangguobu CHruishi CIketediwa CKkukequndao CLzhili CMkamailong CNzhongguo COgelunbiya CRgesidalijia CUguba CVfudejiao CWkulasuo CXshengdandao CYsaipulusi CZjieke DEdeguo DJjibuti DKdanmai DMduominike DOduominijiagongheguo DZaerjiliya ECeguaduoer EEaishaniya EGaiji EHxisahala EReliteliya ESxibanya ETaisaiebiya FIfenlan FJfeiji FKfukelanqundao FMmikeluonixiya FOfaluoqundao FRfaguo GAjiapeng GByingguo GDgelinnada GEgelujiya GFfashuguiyana GGgenxidao GHjiana GIzhibuluotuo GLgelinglan GMgangbiya GNjineiya GPguadeluopu GQchidaojineiya GRxila GSnanqiaozhiyahenansangweiqiqundao GTweidemala GUguandao GWjineiyabishao GYguiyana HKzhongguoxianggangtebiexingzhengqu HMhededaohemaiketangnaqundao HNhongdoulasi HRkeluodeya HThaide HUxiongyali IDyindunixiya IEaierlan ILyiselie IMmaendao INyindu IOyingshuyinduyanglingdi IQyilake IRyilang ISbingdao ITyidali JEzexidao JMyamaijia JOyuedan JPriben KEkenniya KGjierjisisitan KHjianbuzhai KIjilibasi KMkemoluo KNshengjiciheniweisi KPchaoxian KRhanguo KWkeweite KYkaimanqundao KZhasakesitan LAlaowo LBlibanen LCshengluxiya LIliezhidunshideng LKsililanka LRlibiliya LSlaisuotuo LTlitaowan LUlusenbao LVlatuoweiya LYlibiya MAmoluoge MCmonage MDmoerduowa MEheishan MFfashushengmading MGmadajiasijia MHmashaoerqundao MKbeimaqidun MLmali MMmiandian MNmenggu MOzhongguoaomentebiexingzhengqu MPbeimaliyanaqundao MQmatinike MRmaolitaniya MSmengtesailate MTmaerta MUmaoliqiusi MVmaerdaifu MWmalawei MXmoxige MYmalaixiya MZmosangbike NAnamibiya NCxinkaliduoniya NEnirier NFnuofukedao NGniriliya NInijialagua NLhelan NOnuowei NPnipoer NRnaolu NUniuai NZxinxilan OMaman PAbanama PEbilu PFfashubolinixiya PGbabuyaxinjineiya PHfeilubin PKbajisitan PLbolan PMshengpiaierhemikelongqundao PNpitekaienqundao PRboduolige PSbaleisitanlingtu PTputaoya PWpalao PYbalagui QAkataer REliuniwang ROluomaniya RSsaierweiya RUeluosi RWluwangda SAshatealabo SBsuoluomenqundao SCsaisheer SDsudan SEruidian SGxinjiapo SHshengheleina SIsiluowenniya SJsiwaerbaheyangmayan SKsiluofake SLsailaliang SMshengmalinuo SNsaineijiaer SOsuomali SRsulinan SSnansudan STshengduomeihepulinxibi SVsaerwaduo SXheshushengmading SYxuliya SZsiweishilan TCtekesihekaikesiqundao TDzhade TFfashunanbulingdi TGduoge THtaiguo TJtajikesitan TKtuokelao TLdongdiwen TMtukumansitan TNtunisi TOtangjia TRtuerqi TTtelinidaheduobage TVtuwalu TWtaiwan TZtansangniya UAwukelan UGwuganda UMmeiguobentuwaixiaodaoyu USmeiguo UYwulagui UZwuzibiekesitan VAfandigang VCshengwensentehegelinnadingsi VEweineiruila VGyingshuweierjingqundao VImeishuweierjingqundao VNyuenan VUwanuatu WFwalisihefutuna WSsamoya YEyemen YTmayuete ZAnanfei ZMzanbiya ZWjinbabuwei'.split(' ').map(x=>[x.slice(0,2),x.slice(2)]))
+const lookup=$('lookup'), matches=$('matches')
+const fold=s=>s.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f\s.’'()-]/g,'')
+function namesFor(lang){
+try{return new Intl.DisplayNames(lang,{type:'region'})}catch{return null}
+}
+const zhNames=namesFor('zh'), enNames=namesFor('en')
+const catalog=regions.map(code=>{
+const zh=zhNames?.of(code)||code, english=enNames?.of(code)||code
+return {code,zh,english,terms:[code,zh,english,pinyin.get(code)||''].map(fold)}
+})
+const display=x=>en?x.english:x.zh
+function searchRegions(){
+const q=fold(lookup.value||'')
+matches.replaceChildren()
+matches.hidden=!q
+region.hidden=!!q
+$('matchCount').textContent=''
+if(!q)return
+const hits=[]
+for(const x of catalog){
+const rank=Math.min(...x.terms.map((v,i)=>v===q?(i===0?0:1):v.startsWith(q)?2:v.includes(q)?3:4))
+if(rank<4)hits.push({x,rank})
+}
+hits.sort((a,b)=>a.rank-b.rank || a.x.terms[3].length-b.x.terms[3].length)
+$('matchCount').textContent=hits.length?t('找到 '+hits.length+' 项，点选确认',hits.length+' found. Select to confirm.'):t('无匹配地区，请换个关键词。','No matches. Try another name or code.')
+for(const {x} of hits){
+const button=document.createElement('button')
+button.type='button'
+button.textContent=display(x)
+const tag=document.createElement('small')
+tag.textContent=x.code
+button.append(tag)
+button.onclick=()=>{
+lookup.value=''
+searchRegions()
+region.value=x.code
+render(readError)
+region.focus()
+}
+matches.append(button)
+}
+matches.scrollTop=0
+}
+lookup.oninput=()=>{
+if(region.value){
+region.value=''
+render(readError)
+}
+searchRegions()
+}
+function clearRegion(){
+region.value=''
+lookup.value=''
+searchRegions()
+}
+function choices(){
+const prev=region.value||''
+const lang=en?'en':'zh'
+lookup.placeholder=t('搜索中文、英文、拼音或地区代码','Search by name, Pinyin or code')
+lookup.setAttribute('aria-label',t('搜索直连国家或地区','Search direct countries or regions'))
+catalog.sort((a,b)=>display(a).localeCompare(display(b),lang))
+region.replaceChildren()
+const blank=document.createElement('option')
+blank.value=''
+blank.textContent=t('请选择','Choose a region')
+region.append(blank)
+for(const x of catalog){
+const opt=document.createElement('option')
+opt.value=x.code
+opt.textContent=display(x)===x.code?x.code:display(x)+' · '+x.code
+region.append(opt)
+}
+region.value=prev
+searchRegions()
+}
+const original=new Map()
+function language(){
+choices()
+document.documentElement.lang=t('zh-CN','en')
+document.title='Wire2Clash · '+t('离线配置转换','Offline converter')
+$('lang').textContent=t('English','中文')
+$('lang').lang=t('en','zh-CN')
+for(const el of document.querySelectorAll('[data-en]')){
+if(!original.has(el))original.set(el,el.textContent)
+el.textContent=t(original.get(el),el.dataset.en)
+}
+$('paste').placeholder=t('粘贴完整配置，原文将暂时可见。','Paste the profile. Keys will be visible.')+'\n[Interface]\n…\n[Peer]'
+render(readError)
+}
+$('lang').onclick=()=>{en=!en;language()}
+const idle=()=>t('等待导入。没有配置文件？先试用虚构示例。','No profile yet? Try the demo.')
+const notice=()=>t('预览默认脱敏。下载和复制的内容均含完整密钥。','Downloads and copies include all keys.')
+function preview(){
+$('reveal').textContent=visible?t('隐藏原文','Hide keys'):t('显示原文','Reveal')
+const pre=$('preview')
+pre.replaceChildren()
+pre.className=yaml?'':'idle'
+const content=yaml||'# '+t('等待导入配置','Waiting for input')+'\n\nproxies:\n  - name: "WireGuard-01"\n    type: "wireguard"\n    # …'
+content.trimEnd().split('\n').forEach((line,i)=>{
+const n=document.createElement('em')
+n.textContent=String(i+1).padStart(2,'0')
+pre.append(n)
+const match=line.match(/^(\s*(?:- )?)([a-z0-9-]+):(.*)$/)
+if(match){
+const field=document.createElement('span')
+field.textContent=match[2]+':'
+const flag=/^ipv6: (true|false)$/.test(line)
+const mask=!visible && !flag && /^(ip|ipv6|server|port|dns|.*-key)$/.test(match[2])
+pre.append(match[1],field,mask?' ••••••••':match[3])
+}else pre.append(line)
+pre.append('\n')
+})
+}
+let view=0, copying=false, publicSecret=false, clipboardRisk=false
+function updateClipboardNotice(){
+$('clipNotice').textContent=clipboardRisk?t('剪贴板可能仍含密钥。清空页面不会清除剪贴板，请手动清理。','The clipboard may still contain keys. Clear it separately.'):''
+}
+function allowExport(){
+return !publicSecret || window.confirm(t('W106 · 配置含公开示例密钥，不能用于真实连接。仍要导出用于测试吗？','W106 · Public sample key detected. Do not use for live connections. Export for testing?'))
+}
+function render(reason=''){
+view++
+readError=reason
+let error=reason?t(...prompts[reason]):''
+$('switcher').textContent=$('paste').hidden?t('粘贴文本','Paste text'):t('收起原文','Close input')
+if($('privacy').open) $('privacy').close()
+yaml=''; visible=false; publicSecret=false
+updateClipboardNotice()
+const split=mode==='split',pending=split&&!region.value
+$('area').hidden=!split
+$('filename').textContent=(demo?'demo-':'wire-')+(split&&region.value?region.value.toLowerCase():mode)+'.yaml'
+$('note').textContent=notice()
+$('hint').textContent={test:t('规则模式下，客户端接管的流量都走节点。','Routes all traffic handled by the client via the node.'),split:t('目标 IP 属于所选地区时直连，其余走节点。需 GeoIP 数据。','IPs in this region go direct. Others use the node. Requires GeoIP.'),node:t('仅生成节点片段，供合并到已有配置。','Merge this node into an existing profile.')}[mode]
+let msg=idle(), warn=false
+$('diag').hidden=true
+$('report').textContent=''; $('feedback').textContent=''
+if(pending)msg=t('请选择直连地区。','Choose a direct region.')
+if(raw && !error) {
+const result=inspect(raw,mode,pending?awaitingRegion:region.value)
+const r=result.report
+if(en)for(const key of ['info','warnings','errors'])r[key]=r[key].map(x=>translate(x,r.region))
+yaml=result.yaml||''
+const describe=x=>x.code+(x.line?t(' · 第 '+x.line+' 行',' · L'+x.line):'')+' · '+x.message
+warn=r.warnings.length>0
+publicSecret=r.warnings.some(x=>x.code==='W106')
+if(r.errors.length) error=describe(r.errors[0])
+else {
+const headline=r.demo?t('虚构示例 · 无法实际连接','Demo only · Cannot connect'):
+warn?t('请核对后使用 · 未测试连接','Review warnings · Connection untested'):
+pending?'':t('格式检查通过 · 未测试连接','Valid format · Connection untested')
+msg=[headline,...r.warnings.map(describe),pending?msg:''].filter(Boolean).join('\n')
+}
+$('diag').hidden=false
+$('report').textContent=JSON.stringify(r,null,2)
+}
+const loaded=raw&&!demo
+const state=error?'bad':!loaded?'idle':warn?'review':pending?'pending':'ready'
+$('drop').setAttribute('data-state',state)
+$('label').textContent=reason?t('读取失败','Read failed'):!loaded?t('选择 .conf 文件','Choose a .conf file'):
+error?t('配置有误','Invalid profile'):warn?t('已读取 · 请核对警告','Loaded · Review warnings'):
+pending?t('已读取 · 请选择地区','Loaded · Choose a region'):t('已读取 · 格式通过','Loaded · Format checked')
+$('dropHint').textContent=reason?t('点击重选文件','Choose another file'):loaded?
+(retained?t('已保留粘贴内容 · 点击更换','Pasted text retained · Replace'):t('点击或拖放以更换文件','Click or drop to replace')):
+t('也可拖放到这里 · 最大 64 KiB','or drop it here · up to 64 KiB')
+$('status').className=error?'bad':warn?'warn':yaml?'good':''
+$('status').textContent=error||msg
+for(const id of ['save','reveal']) $(id).disabled=!yaml
+updateCopyButtons()
+preview()
+}
+function selectMode(next){
+mode=next
+for(const b of document.querySelectorAll('[data-mode]'))
+b.setAttribute('aria-pressed',String(b.dataset.mode===mode))
+}
+function clearEditor(){
+const old=$('paste')
+old.value=''
+const fresh=old.cloneNode(false)
+fresh.value=''
+fresh.oninput=onPasteInput
+old.replaceWith(fresh)
+}
+function reset(pasting=false){
+clearRegion()
+$('diag').open=false; revision++; raw=''; demo=false; retained=false
+clearEditor(); $('file').value=''
+$('paste').hidden=!pasting; $('drop').hidden=pasting
+render()
+}
+async function read(files){
+const file=files[0], count=files.length
+reset()
+const token=revision
+if(count>1)return render('many')
+if(count!==1||!file||file.size>65536) return render('size')
+try{
+const value=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())
+if(token!==revision)return
+if(!value.trim())return render('empty')
+raw=value
+render()
+}catch{if(token===revision)render('format')}
+}
+$('drop').onclick=()=>$('file').click()
+$('file').onchange=e=>read(e.target.files)
+for(const type of ['dragover','drop']) window.addEventListener(type,e=>e.preventDefault())
+$('drop').ondragover=()=>$('drop').classList.add('drag')
+$('drop').ondragleave=()=>$('drop').classList.remove('drag')
+$('drop').ondrop=e=>{$('drop').ondragleave();read(e.dataTransfer.files)}
+function closeInput(){
+clearEditor(); $('paste').hidden=true; $('drop').hidden=false
+retained=true;render()
+}
+$('switcher').onclick=()=>{
+if(!$('paste').hidden && raw)return closeInput()
+reset($('paste').hidden)
+if(!$('paste').hidden)$('paste').focus()
+}
+function onPasteInput(e){
+if(raw!==e.target.value)clearRegion()
+raw=e.target.value;render()
+}
+$('paste').oninput=onPasteInput
+$('example').onclick=()=>{reset();raw=DEMO;demo=true;render()}
+$('clear').onclick=()=>{region.value='';selectMode('test');reset()}
+for(const b of document.querySelectorAll('[data-mode]')) b.onclick=()=>{
+selectMode(b.dataset.mode)
+render(readError)
+}
+function setVisible(show){
+visible=show
+preview()
+$('note').textContent=show&&!$('paste').hidden?
+t('原文已显示，请勿截图。隐藏原文时将同时收起输入框，保留转换结果。','Avoid screenshots. Hiding keys also closes the input and retains the conversion.'):!show?notice():demo?
+t('示例为虚构数据。密钥和地址默认隐藏。','Demo only. Real keys are masked by default.'):
+t('原文已显示，请勿截图或共享屏幕。查看后请点「隐藏原文」。','Keys visible. Avoid screenshots and hide keys when done.')
+}
+const privacy=$('privacy')
+$('reveal').onclick=()=>{
+if(!yaml)return
+if(visible && !$('paste').hidden)return closeInput()
+if(visible||demo)return setVisible(!visible)
+if(typeof privacy.showModal!=='function'){
+$('note').textContent=t('当前浏览器不支持确认窗口。密钥保持隐藏。','Dialog unavailable. Keys will stay hidden.')
+return
+}
+privacy.showModal()
+$('keepMasked').focus()
+}
+$('keepMasked').onclick=()=>privacy.close()
+$('confirmReveal').onclick=()=>{
+if(!privacy.open||!yaml||document.hidden)return
+privacy.close()
+setVisible(true)
+}
+document.addEventListener('visibilitychange',()=>{
+if(!document.hidden)return
+if(privacy.open)privacy.close()
+if(!$('paste').hidden && raw){
+closeInput()
+}else if(visible)setVisible(false)
+})
+$('save').onclick=()=>{
+if(!yaml||!allowExport())return
+const a=document.createElement('a')
+a.download=$('filename').textContent
+a.href=URL.createObjectURL(new Blob([yaml],{type:'application/yaml'}))
+a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+$('note').textContent=t('已请求下载。文件含私钥，请勿上传或分享。','Download requested. Keep the file private.')
+}
+function updateCopyButtons(){
+$('copy').disabled=copying||!yaml
+$('reportCopy').disabled=copying||!$('report').textContent
+}
+async function copyText(report){
+const text=report?$('report').textContent:yaml
+if(!text||copying||(!report&&!allowExport()))return
+const token=view
+copying=true
+updateCopyButtons()
+$('feedback').textContent=''
+try{
+await navigator.clipboard.writeText(text)
+if(!report){
+clipboardRisk=true
+updateClipboardNotice()
+}
+if(token!==view)return
+if(report){
+$('feedback').textContent=t('已复制脱敏报告','Report copied')
+if(!visible)$('note').textContent=notice()
+}else $('note').textContent=t('已复制完整配置。','Full profile copied.')
+}catch{
+if(token!==view)return
+if(report)$('feedback').textContent=t('复制失败，请手动选择报告文字','Copy failed. Select report text manually.')
+else $('note').textContent=t('浏览器不允许复制，请改用下载。','Copy blocked. Use Download.')
+}finally{
+copying=false
+updateCopyButtons()
+}
+}
+$('copy').onclick=()=>copyText(false)
+$('reportCopy').onclick=()=>copyText(true)
+window.addEventListener('pagehide',()=>{region.value='';selectMode('test');reset()})
+language()</script></html>

@@ -1,0 +1,23 @@
+*.conf
+*.conf.txt
+*.yaml
+*.yml
+*.yaml.txt
+*.yml.txt
+*.key.txt
+*.key
+*.zip
+.env*
+__pycache__/
+docs/preview.png
+.DS_Store
+
+# Only the shipped synthetic fixtures and CI definition belong in a fresh checkout.
+!/examples/demo.conf
+!/examples/fixtures/custom-table.conf
+!/examples/fixtures/dual.conf
+!/examples/fixtures/gap.conf
+!/examples/fixtures/split-dual.conf
+!/examples/fixtures/split-v4.conf
+!/examples/fixtures/wg-easy-v4.conf
+!/.github/workflows/test.yml
