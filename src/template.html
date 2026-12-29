@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__HASH__'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wire2Clash</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(140deg,#eaf7f4,#f5f8fa 55%);min-height:100vh;color:#112c38;font:15px/1.6 system-ui,sans-serif;--green:#006f60;--edge:#d9e4e5;--muted:#546d77}
+main,header,footer{width:min(1100px,92%);margin:auto}
+header,footer,.row,.actions,.bar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{height:84px;border-bottom:1px solid var(--edge)}strong{font-size:22px;letter-spacing:-1px}small{font:12px monospace;color:var(--muted)}
+.brand,.local,button{display:inline-flex;align-items:center;gap:9px}
+.local{color:var(--green);font-size:13px;font-weight:600}
+h1{font-size:clamp(26px,4vw,40px);letter-spacing:-1.4px;margin:30px 0 6px;line-height:1.35}
+p{margin:0;color:var(--muted)}.workspace{margin:24px 0;display:grid;grid-template-columns:1fr 1fr;gap:22px}
+section{min-width:0;background:white;border-radius:20px;border:1px solid var(--edge);padding:26px;box-shadow:0 8px 22px #18344706}
+button,textarea{font:inherit;color:inherit}button{background:none;border:0;cursor:pointer;justify-content:center;padding:8px;color:var(--green);font-weight:600;font-size:14px;border-radius:9px}
+button:hover{background:#00837410}button:disabled{opacity:.44;cursor:default}button:focus-visible,textarea:focus-visible{outline:3px solid #1ebfae}
+h2{font-size:17px;margin:0}h2 b{font:13px monospace;color:var(--green);margin-right:10px}
+#drop,textarea{width:100%;border:1.6px dashed #8bbcb5;background:#f4fbf9;border-radius:14px;flex-direction:column;height:172px;margin:15px 0 20px;gap:5px;font-size:16px}
+#drop:hover,#drop.drag{background:#dbf6f0}
+#drop span:last-child{color:var(--muted);font-size:13px;font-weight:400}
+textarea{padding:12px;resize:vertical;font:14px/1.65 monospace}
+#choices{display:flex;gap:4px;background:#eef3f3;padding:5px;border-radius:12px;margin:14px 0 10px}
+#choices button{flex:1;color:var(--muted);padding:9px 0}
+#choices [aria-pressed=true]{background:white;color:var(--green);box-shadow:0 2px 5px #17344716}
+#hint,#status,#note{font-size:13px}#status{margin-top:18px;padding:12px 14px;border-radius:10px;background:#f2f6f6;white-space:pre-line}
+#status.good{background:#e3f7f0;color:#00604c}#status.bad{background:#fff2ed;color:#9b351b}
+.out{background:#092936;color:#e6f1f4;border:0;display:flex;flex-direction:column}
+.out button{color:#a3ede1}.out button:hover{background:#ffffff12}
+.bar{border-bottom:1px solid #ffffff21;padding-bottom:12px}
+.bar h2{font:15px monospace}.bar i{color:#57d7be;font-style:normal}
+pre{font:13px/1.8 ui-monospace,monospace;overflow:auto;max-height:345px;margin:16px 0;flex:auto;min-height:236px;tab-size:2}
+pre span{color:#6fdcc7}pre em{display:inline-block;width:30px;color:#75919f;font-style:normal;user-select:none}
+pre.idle{color:#91adb9}
+.actions button{border:1px solid #ffffff45;padding:12px 15px;flex:1;min-height:48px}
+.actions #save{background:#72e5ca;color:#0a3339;border:0;flex:1.65}
+#note{color:#b3c9d4;margin:12px 0 0}
+footer{font-size:13px;color:var(--muted);padding:0 0 28px}
+[hidden]{display:none!important}
+@media(max-width:820px){.workspace{grid-template-columns:1fr;gap:16px;margin:20px 0}section{padding:18px}header{height:66px}h1{margin:23px 0 8px}footer{display:block}header small{display:none}pre{max-height:330px;font-size:12px}.local{font-size:12px}.actions button{padding:10px 5px}strong{font-size:20px}#drop{height:145px}}
+#status.warn{background:#fff4d8;color:#79420d}
+details{margin:12px 0 0;font-size:13px}summary{cursor:pointer;font-weight:600;color:var(--green)}
+#report{margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere;min-height:0;max-height:210px;padding:12px;background:#f3f7f8;border-radius:10px}
+#feedback{color:var(--muted)}
+dialog{width:min(92vw,410px);padding:24px;border:none;border-radius:18px;color:#112c38;box-shadow:0 14px 54px #071c3055}
+dialog::backdrop{background:#091d2db3}
+dialog p{margin:12px 0 20px;line-height:1.75}
+dialog .row{flex-wrap:wrap}
+dialog button{flex:1;min-height:44px;min-width:96px}
+#keepMasked{background:#006f60;color:white}
+#confirmReveal{border:1px solid #b8ceca}
+#lang{border:1px solid #b9d6d3;padding:7px 12px;background:#fff}
+#drop{background-image:radial-gradient(#73b8ae34 .8px,transparent .8px);background-size:13px 13px}
+#choices button{min-height:42px}
+@media(max-width:520px){.local>span,.local>svg{display:none}.bar h2{font-size:13px}.bar{gap:2px}.bar button{padding-inline:4px}footer{display:flex}#clear{font-size:13px}#choices button{font-size:13px}}
+#area{display:block;font-size:13px}
+#matches{max-height:208px;overflow:auto;border-radius:9px;background:#f1f8f6;margin-bottom:8px}
+#matches button{display:flex;justify-content:space-between;min-height:44px;width:100%;text-align:left;padding:8px 12px;border-radius:0;border-bottom:1px solid var(--edge)}
+#matches button:focus-visible{outline-offset:-3px}
+#matchCount{color:var(--muted)}
+#lookup:focus-visible,select:focus-visible{outline:2px solid var(--green)}
+#lookup,select{display:block;width:100%;min-width:0;background:white;color:inherit;font:inherit;font-size:16px;padding:9px;border:1px solid #8bbcb5;border-radius:9px;margin:5px 0 10px}
+#choices [data-mode=split]{flex:1.5}
+#drop svg path,#drop[data-state=idle] circle{display:none}
+#drop[data-state=idle] .idle,#drop[data-state=ready] .ready,#drop[data-state=review] .review,#drop[data-state=bad] .bad,#drop[data-state=pending] .pending{display:block}
+#drop:not([data-state=idle]){background:#e4f8f0;border:2px solid #45a690;color:#006858}
+#drop[data-state=review]{background:#fff6df;border-color:#d7a442;color:#92570b}
+#drop[data-state=bad]{background:#fff1ef;border-color:#df897c;color:#ad392d}
+#drop[data-state=pending]{background:#edf4fc;border-color:#89abcf;color:#305c89}
+#drop.drag{outline:3px solid #65bcb2;outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){
+#drop:not([data-state=idle]) svg{animation:arrive .22s ease-out}
+@keyframes arrive{from{opacity:0;transform:scale(.75)}}
+}
+</style>
+<header><div class="brand">__LOGO__<strong>Wire<span style="color:#008878">2</span>Clash</strong><small>v0.6.4</small></div>
+<div class="local"><svg width="17" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="8" width="14" height="10" rx="2"/><path d="M6 8V6a4 4 0 0 1 8 0v2m-4 4v3"/></svg><span data-en="On device">本机处理</span><button id="lang"></button></div></header>
+<main>
+<h1>WireGuard <span style="color:#079783">→</span> Clash</h1>
+<p data-en="Offline conversion for single-peer full tunnels.">离线转换单节点全隧道配置。</p>
+<div class="workspace"><section>
+<div class="row"><h2><b>01</b><span data-en="Import">导入配置</span></h2><button id="switcher"></button></div>
+<input type="file" id="file" hidden>
+<button id="drop" data-state="idle"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 33h22a4 4 0 0 0 4-4v-6M5 23v6q0 4 4 4M20 25V6m-8 8 8-8 8 8" class="idle"/>
+<circle cx="20" cy="20" r="19" fill="currentColor" stroke="none"/>
+<g stroke="white" stroke-width="3"><path class="ready" d="M11 20l6 6 12-13"/><path class="review" d="M20 11v11m-.25 6h.5"/><path class="bad" d="M13 13l14 14m0-14L13 27"/><path class="pending" d="M20 10v11l7 4"/></g>
+</svg><span id="label" aria-live="polite"></span><span id="dropHint">也可拖放到这里 · 最大 64 KiB</span></button>
+<textarea id="paste" hidden autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="WireGuard"></textarea>
+<div class="row"><h2><b>02</b><span data-en="Output">输出模式</span></h2><button id="example" data-en="Try demo">试用示例</button></div>
+<div id="choices"><button data-mode="test" aria-pressed="true" data-en="Via node">全部走节点</button><button data-mode="split" aria-pressed="false" data-en="Split by region">按地区分流</button><button data-mode="node" aria-pressed="false" data-en="Snippet">节点片段</button></div>
+<div id="area" hidden>
+<label id="regionTitle" for="region" data-en="Direct country or region">直连国家或地区</label>
+<input id="lookup" type="search" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" aria-controls="matches">
+<div id="matchCount" role="status"></div><div id="matches" hidden></div>
+<select id="region"></select></div>
+<p id="hint"></p>
+<p id="status" role="status"></p>
+<details id="diag" hidden><summary data-en="Redacted report">脱敏诊断报告</summary>
+<pre id="report" tabindex="0"></pre><button id="reportCopy" data-en="Copy report">复制报告</button>
+<span id="feedback" role="status"></span></details>
+</section>
+<section class="out"><div class="bar"><h2><i>▤</i> <span id="filename"></span></h2><button id="reveal" disabled></button></div>
+<pre class="idle" id="preview" tabindex="0" aria-label="YAML"></pre>
+<div class="actions"><button id="copy" disabled data-en="Copy YAML">复制全文</button><button id="save" disabled data-en="↓ Download">↓ 下载 YAML</button></div>
+<p id="note" role="status"></p><div id="clipNotice" role="status" style="color:#ffdb93;font-size:13px"></div></section></div>
+</main><footer><span>Wire2Clash · MIT License · v0.6.4</span><button id="clear" data-en="Clear profile ↺">清空本次配置 ↺</button></footer>
+<dialog id="privacy" aria-labelledby="privacyTitle" aria-describedby="privacyText">
+<h2 id="privacyTitle" data-en="Reveal the full profile?">显示完整配置？</h2>
+<p id="privacyText" data-en="Keys and addresses will be visible. Check that your screen is private.">预览默认隐藏私钥、预共享密钥和服务器地址。请确认屏幕只有你能看到。</p>
+<div class="row"><button id="keepMasked" autofocus data-en="Keep hidden">保持隐藏</button><button id="confirmReveal" data-en="Reveal">显示原文</button></div>
+</dialog>
+<script>__JS__</script></html>
